@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лотерея Снеговика — Солвер</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23262b76'/%3E%3Crect x='2' y='2' width='28' height='28' rx='4' fill='none' stroke='%23ff951a' stroke-width='2' stroke-dasharray='5 3'/%3E%3Crect x='7' y='13' width='18' height='12' rx='2' fill='%23ffdd66'/%3E%3Crect x='6' y='10' width='20' height='4' rx='1' fill='%23ff951a'/%3E%3Crect x='14.5' y='10' width='3' height='15' fill='%23774914'/%3E%3C/svg%3E">
+<style>
+  :root {
+
+    --bg-deep:      #0b1033;
+    --main-bg:      #262b76;
+    --main-hi:      #3c42a7;
+    --outline:      rgba(255, 255, 255, 0.15);
+    --outline-hi:   rgba(255, 255, 255, 0.35);
+
+    --title:        #eeeeee;
+    --text:         #aeaeae;
+    --text-soft:    #c7cee8;
+
+    --grey-border:  #b0b0b0;
+    --grey-back:    #616161;
+    --gold-border:  #ff951a;
+    --gold-back:    #774914;
+    --gold-bright:  #ffdd66;
+    --currency-txt: #ffc972;
+    --warn:         #ff5767;
+
+    --target:       #38e8ff;
+    --target-glow:  rgba(56, 232, 255, 0.45);
+
+    --sans: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+
+  body {
+    background:
+      radial-gradient(980px 560px at 18% -5%, rgba(60, 66, 167, 0.42), transparent 65%),
+      radial-gradient(820px 520px at 86% 12%, rgba(81, 95, 255, 0.22), transparent 60%),
+      radial-gradient(640px 420px at 50% 105%, rgba(38, 43, 118, 0.45), transparent 70%),
+      linear-gradient(180deg, #101645 0%, var(--bg-deep) 100%);
+    color: var(--title);
+    font: 14px/1.45 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    padding: clamp(14px, 2.4vw, 28px) clamp(12px, 2.4vw, 24px) 32px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 740px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: rgba(38, 43, 118, 0.56);
+    border: 1px solid var(--outline);
+    border-radius: 6px;
+    backdrop-filter: blur(12px);
+  }
+
+  .top-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--title);
+  }
+
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .leg-slot {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.55);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .leg-slot .leg-bg {
+    position: absolute;
+    inset: 2px;
+    width: calc(100% - 4px);
+    height: calc(100% - 4px);
+    object-fit: cover;
+    border-radius: 2px;
+    opacity: 0.85;
+  }
+
+  .leg-slot .leg-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .leg-slot .leg-ico {
+    position: relative;
+    z-index: 2;
+    display: block;
+  }
+
+  .leg-slot .leg-q {
+    width: 10px;
+    height: 15px;
+    -webkit-mask: url("assets/iconQuestionMark.svg") center / contain no-repeat;
+    mask: url("assets/iconQuestionMark.svg") center / contain no-repeat;
+    background-color: var(--gold-border);
+  }
+
+  .leg-slot .leg-gift {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url("assets/iconGift.svg") center / contain no-repeat;
+    mask: url("assets/iconGift.svg") center / contain no-repeat;
+    background-color: var(--gold-bright);
+    filter: drop-shadow(0 0 6px rgba(255, 149, 26, 0.7));
+  }
+
+  .leg-dash {
+    width: 8px;
+    height: 2px;
+    background: rgba(255, 149, 26, 0.22);
+    transition: background 0.2s ease;
+  }
+
+  .leg-dash.on { background: rgba(255, 149, 26, 0.85); }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .clicks-pill {
+    font-size: 12.5px;
+    color: var(--text-soft);
+    padding: 0 10px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 3px;
+    background: rgba(11, 16, 51, 0.55);
+    border: 1px solid var(--outline);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clicks-pill b {
+    color: var(--currency-txt);
+    font-family: var(--mono);
+  }
+
+  .clicks-pill.is-solving {
+    color: var(--target);
+    border-color: rgba(56, 232, 255, 0.45);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 3px;
+    border: 1px solid var(--outline);
+    background: linear-gradient(180deg, rgba(81, 95, 255, 0.16), rgba(38, 43, 118, 0.65));
+    color: var(--title);
+    font: 600 13px/1 var(--sans);
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, transform 0.1s;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--main-hi);
+    border-color: var(--outline-hi);
+  }
+
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:focus-visible { outline: 2px solid var(--target); outline-offset: 2px; }
+  .btn:disabled { opacity: 0.32; cursor: default; }
+
+  .btn kbd {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--outline);
+    color: var(--text-soft);
+  }
+
+  .btn-gold {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 201, 114, 0.5);
+    background: linear-gradient(180deg, rgba(255, 149, 26, 0.45), rgba(119, 73, 20, 0.94));
+    color: var(--currency-txt);
+    font-size: 13.5px;
+    font-weight: 700;
+    flex: none;
+  }
+
+  .btn-gold:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(255, 165, 45, 0.62), rgba(145, 88, 22, 0.98));
+    border-color: rgba(255, 221, 102, 0.85);
+  }
+
+  .board-panel {
+    background: rgba(38, 43, 118, 0.32);
+    border: 1px solid var(--outline);
+    border-radius: 6px;
+    padding: clamp(10px, 1.8vw, 18px);
+    backdrop-filter: blur(12px);
+  }
+
+  .plot {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(6px, 1vw, 11px);
+    user-select: none;
+  }
+
+  .cell {
+    --heat: 0;
+    position: relative;
+    aspect-ratio: 1;
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: var(--title);
+    font: inherit;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    transition: transform 0.12s ease, box-shadow 0.14s ease;
+  }
+
+  .cell:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+
+  .cell:focus-visible { outline: 2px solid var(--target); outline-offset: 2px; }
+  .cell:disabled { cursor: default; }
+
+  .slot-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+    overflow: visible;
+  }
+
+  .slot-frame .frame-base,
+  .slot-frame .frame-dash {
+    transition: stroke 0.14s ease, opacity 0.14s ease;
+  }
+
+  .closed-slot {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(255, 181, 61, calc(var(--heat) * 0.28)), transparent 74%),
+      rgba(38, 43, 118, 0.62);
+    box-shadow: inset 0 0 0 5px rgba(238, 238, 238, 0.15);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: background-color 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .cell:hover:not(:disabled) .closed-slot {
+    background:
+      radial-gradient(circle at 50% 45%, rgba(255, 181, 61, calc(var(--heat) * 0.34)), transparent 74%),
+      rgba(38, 43, 118, 0.90);
+    box-shadow: inset 0 0 0 5px rgba(238, 238, 238, 0.24);
+  }
+
+  .closed-slot .slot-frame {
+    inset: 5px;
+    width: calc(100% - 10px);
+    height: calc(100% - 10px);
+  }
+
+  .closed-slot .frame-base { stroke: rgba(238, 238, 238, 0.16); }
+  .closed-slot .frame-dash { stroke: rgba(238, 238, 238, 0.42); }
+
+  .cell:hover:not(:disabled) .closed-slot .frame-base { stroke: rgba(238, 238, 238, 0.30); }
+  .cell:hover:not(:disabled) .closed-slot .frame-dash { stroke: #eeeeee; }
+
+  .closed-icon {
+    position: absolute;
+    width: 50%;
+    height: 50%;
+    object-fit: contain;
+    pointer-events: none;
+    opacity: 0.42;
+    transition: opacity 0.14s ease;
+  }
+
+  .closed-slot.has-pct .closed-icon { opacity: 0.16; }
+
+  .cell-pct {
+    position: relative;
+    z-index: 2;
+    font-family: var(--mono);
+    font-size: clamp(14px, 2.2vw, 17px);
+    font-weight: 800;
+    color: var(--title);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cell.stake {
+    box-shadow: 0 0 22px rgba(56, 232, 255, 0.32);
+  }
+
+  .cell.stake .closed-slot {
+    background:
+      radial-gradient(circle at 50% 48%, rgba(56, 232, 255, 0.24), rgba(28, 42, 116, 0.88) 80%);
+    box-shadow: inset 0 0 0 5px rgba(56, 232, 255, 0.22);
+  }
+
+  .cell.stake .closed-slot .frame-base { stroke: rgba(56, 232, 255, 0.32); }
+  .cell.stake .closed-slot .frame-dash {
+    stroke: var(--target);
+    filter: drop-shadow(0 0 4px var(--target-glow));
+    animation: pulse-target 1.9s ease-in-out infinite;
+  }
+
+  .cell.stake:hover:not(:disabled) {
+    box-shadow: 0 0 28px rgba(56, 232, 255, 0.56);
+  }
+
+  .cell.stake:hover:not(:disabled) .closed-slot {
+    background:
+      radial-gradient(circle at 50% 48%, rgba(56, 232, 255, 0.36), rgba(38, 52, 136, 0.96) 80%);
+    box-shadow: inset 0 0 0 5px rgba(170, 248, 255, 0.36);
+  }
+
+  .cell.stake:hover:not(:disabled) .closed-slot .frame-base { stroke: rgba(255, 255, 255, 0.45); }
+  .cell.stake:hover:not(:disabled) .closed-slot .frame-dash {
+    stroke: #ffffff;
+    animation: none;
+    opacity: 1;
+  }
+
+  .cell.stake .closed-icon { opacity: 0.65; }
+  .cell.stake .closed-slot.has-pct .closed-icon { opacity: 0.18; }
+  .cell.stake .cell-pct { color: #c8fbff; }
+
+  .target-tag {
+    position: absolute;
+    bottom: 9px;
+    z-index: 4;
+    padding: 1px 7px;
+    border-radius: 2px;
+    background: rgba(11, 16, 51, 0.9);
+    border: 1px solid rgba(56, 232, 255, 0.65);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--target);
+    line-height: 1.35;
+    pointer-events: none;
+  }
+
+  .cell.tie .closed-slot .frame-base { stroke: rgba(56, 232, 255, 0.22); }
+  .cell.tie .closed-slot .frame-dash { stroke: rgba(56, 232, 255, 0.62); }
+  .cell.tie:hover:not(:disabled) .closed-slot .frame-dash { stroke: #ffffff; }
+
+  .cell.sure .closed-slot {
+    background:
+      radial-gradient(circle at 50% 45%, rgba(255, 149, 26, 0.36), rgba(82, 48, 12, 0.85) 85%);
+    box-shadow: inset 0 0 0 5px rgba(255, 149, 26, 0.28);
+  }
+  .cell.sure .closed-slot .frame-base { stroke: var(--gold-back); }
+  .cell.sure .closed-slot .frame-dash { stroke: var(--gold-border); }
+  .cell.sure:hover:not(:disabled) .closed-slot .frame-dash { stroke: var(--gold-bright); }
+  .cell.sure .cell-pct { color: var(--gold-bright); }
+
+  .cell.picking {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 22px rgba(255, 255, 255, 0.35);
+    z-index: 5;
+  }
+
+  .open-slot {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    background: rgba(10, 14, 38, 0.72);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: filter 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .cell:hover:not(:disabled) .open-slot {
+    filter: brightness(1.16);
+  }
+
+  .open-slot.border-gold {
+    box-shadow: 0 0 14px rgba(255, 149, 26, 0.34);
+  }
+
+  .open-slot .card-bg {
+    position: absolute;
+    inset: 2px;
+    width: calc(100% - 4px);
+    height: calc(100% - 4px);
+    object-fit: cover;
+    border-radius: 2px;
+    opacity: 0.86;
+    pointer-events: none;
+  }
+
+  .open-slot .frame-base { stroke: var(--grey-back); }
+  .open-slot .frame-dash { stroke: var(--grey-border); }
+
+  .open-slot.border-gold .frame-base { stroke: var(--gold-back); }
+  .open-slot.border-gold .frame-dash {
+    stroke: var(--gold-border);
+    filter: drop-shadow(0 0 3px rgba(255, 149, 26, 0.7));
+  }
+
+  .open-slot.is-left {
+    animation: pulse-gold 1.7s ease-in-out infinite;
+  }
+
+  .emblem-empty {
+    position: relative;
+    z-index: 2;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(238, 238, 238, 0.28);
+    background: rgba(0, 0, 0, 0.28);
+    display: grid;
+    place-items: center;
+  }
+
+  .emblem-empty::after {
+    content: "";
+    width: 7px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: rgba(238, 238, 238, 0.45);
+  }
+
+  .border-gold .emblem-empty {
+    border-color: rgba(255, 149, 26, 0.72);
+    background: rgba(119, 73, 20, 0.45);
+  }
+
+  .border-gold .emblem-empty::after {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    box-shadow: 0 0 6px var(--gold-border);
+  }
+
+  .emblem-gift {
+    position: relative;
+    z-index: 2;
+    width: 44%;
+    height: 44%;
+    -webkit-mask: url("assets/iconGift.svg") center / contain no-repeat;
+    mask: url("assets/iconGift.svg") center / contain no-repeat;
+    background-color: var(--gold-bright);
+    filter: drop-shadow(0 2px 8px rgba(255, 149, 26, 0.75));
+  }
+
+  .cell.solved-empty .closed-slot { opacity: 0.28; }
+
+  @keyframes pulse-target {
+    0%, 100% { opacity: 0.78; }
+    50%      { opacity: 1; }
+  }
+
+  @keyframes pulse-gold {
+    0%, 100% { box-shadow: 0 0 12px rgba(255, 149, 26, 0.32); }
+    50%      { box-shadow: 0 0 24px rgba(255, 221, 102, 0.65); }
+  }
+
+  .picker {
+    position: fixed;
+    z-index: 50;
+    width: 268px;
+    padding: 8px;
+    border-radius: 6px;
+    background: rgba(16, 22, 68, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(14px);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    animation: pop-in 0.11s ease-out;
+  }
+
+  .picker[hidden] { display: none; }
+
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 4px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .picker-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--title);
+  }
+
+  .picker-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: rgba(56, 232, 255, 0.16);
+    color: var(--target);
+  }
+
+  .picker-badge.gold { background: rgba(255, 149, 26, 0.22); color: var(--gold-bright); }
+  .picker-badge.warn { background: rgba(255, 87, 103, 0.2); color: #ff8c97; font-family: var(--mono); }
+
+  .picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .pick-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    background: rgba(38, 43, 118, 0.42);
+    color: var(--title);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.11s ease, border-color 0.11s ease;
+  }
+
+  .pick-item:hover:not(:disabled) {
+    background: rgba(60, 66, 167, 0.72);
+    border-color: var(--outline-hi);
+  }
+
+  .pick-item.has-gold-border:hover:not(:disabled) {
+    border-color: rgba(255, 149, 26, 0.85);
+  }
+
+  .pick-item.is-gold-card {
+    background: linear-gradient(90deg, rgba(119, 73, 20, 0.46), rgba(38, 43, 118, 0.48));
+  }
+
+  .pick-item.is-gold-card:hover:not(:disabled) {
+    background: linear-gradient(90deg, rgba(155, 94, 24, 0.64), rgba(60, 66, 167, 0.72));
+    border-color: rgba(255, 221, 102, 0.8);
+  }
+
+  .pick-item.is-current {
+    border-color: rgba(56, 232, 255, 0.75);
+    box-shadow: inset 0 0 0 1px rgba(56, 232, 255, 0.35);
+  }
+
+  .pick-item:disabled { opacity: 0.26; cursor: default; }
+  .pick-item:focus-visible { outline: 2px solid var(--target); outline-offset: 1px; }
+
+  .pick-clear {
+    margin-top: 2px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 87, 103, 0.34);
+    background: rgba(255, 87, 103, 0.12);
+    color: #ff9da6;
+    font: 600 12.5px/1 var(--sans);
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+
+  .pick-clear:hover {
+    background: rgba(255, 87, 103, 0.24);
+    border-color: rgba(255, 87, 103, 0.65);
+    color: #ffd3d7;
+  }
+
+  .mini-slot {
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+  .mini-slot .slot-frame rect { stroke-width: 4.5; }
+  .mini-slot .emblem-empty { width: 12px; height: 12px; }
+  .mini-slot .emblem-gift { width: 52%; height: 52%; }
+
+  .pick-text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .pick-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .pick-item.is-gold-card .pick-name { color: var(--gold-bright); }
+
+  .pick-sub {
+    display: block;
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .pick-item.has-gold-border .pick-sub { color: var(--currency-txt); font-weight: 600; }
+
+  .pick-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+
+  .pick-odds {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pick-key {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    min-width: 18px;
+    text-align: center;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid var(--outline);
+    color: var(--text-soft);
+  }
+
+  .victory-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-radius: 6px;
+    background: linear-gradient(155deg, rgba(119, 73, 20, 0.55), rgba(38, 43, 118, 0.65));
+    border: 1px solid rgba(255, 149, 26, 0.65);
+  }
+
+  .victory-bar[hidden] { display: none; }
+
+  .victory-text {
+    font-size: 13.5px;
+    color: var(--title);
+  }
+  .victory-text b { color: var(--gold-bright); }
+
+  .error-bar {
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: rgba(255, 87, 103, 0.14);
+    border: 1px solid rgba(255, 87, 103, 0.45);
+    color: var(--title);
+    font-size: 13px;
+  }
+  .error-bar[hidden] { display: none; }
+  .error-bar code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  @media (max-width: 520px) {
+    .topbar { padding: 10px 12px; }
+    .target-tag { display: none; }
+    .closed-slot { box-shadow: inset 0 0 0 3px rgba(238, 238, 238, 0.15); }
+    .closed-slot .slot-frame { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
+    .clicks-pill { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="top-left">
+      <h1 class="title">Лотерея Снеговика</h1>
+      <div class="progress" id="progress" aria-label="Найдено легендарных наград"></div>
+    </div>
+
+    <div class="top-right">
+      <span class="clicks-pill" id="clicksPill">Загрузка…</span>
+      <button class="btn" id="undo" disabled>Отменить <kbd>Z</kbd></button>
+      <button class="btn" id="reset" disabled>Новая карта</button>
+    </div>
+  </header>
+
+  <div class="error-bar" id="errorBar" hidden></div>
+
+  <main class="board-panel">
+    <div class="plot" id="plot"></div>
+  </main>
+
+  <div class="victory-bar" id="victoryBar" hidden>
+    <div class="victory-text" id="victoryText"></div>
+    <button class="btn btn-gold" id="nextMapBtn">Следующая карта</button>
+  </div>
+
+</div>
+
+<div class="picker" id="picker" hidden role="menu" aria-label="Что выпало в ячейке">
+  <div class="picker-head">
+    <span class="picker-title" id="pickerTitle">Что выпало?</span>
+    <span class="picker-badge" id="pickerBadge" hidden></span>
+  </div>
+  <div class="picker-list" id="pickerList"></div>
+</div>
+
+<script>
+const ROWS = 5, COLS = 6, GOLDS = 4, TILES = ROWS * COLS;
+const COLNAME = ["A", "B", "C", "D", "E", "F"];
+const OUTKEY = ["0", "1", "g", "G"];
+const SLOT_ICONS = ["assets/tree.png", "assets/star.png", "assets/toy.png"];
+
+function closedIconFor(t) {
+  const x = t % COLS;
+  const y = Math.floor(t / COLS);
+  return (x + y) % 2 === 0 ? "assets/question_mark.png" : SLOT_ICONS[t % SLOT_ICONS.length];
+}
+
+const OUTCOMES = [
+  { o: 0, title: "Не легендарная", sub: "Обычная рамка", gold: false, near: false },
+  { o: 1, title: "Не легендарная", sub: "Золотая рамка", gold: false, near: true  },
+  { o: 2, title: "Легендарная",    sub: "Обычная рамка", gold: true,  near: false },
+  { o: 3, title: "Легендарная",    sub: "Золотая рамка", gold: true,  near: true  },
+];
+
+const SLOT_FRAME_SVG =
+  '<svg class="slot-frame" viewBox="0 0 120 120" aria-hidden="true">' +
+    '<rect class="frame-base" x="1" y="1" width="118" height="118" rx="4" fill="none" stroke-width="2.2"/>' +
+    '<rect class="frame-dash" x="1" y="1" width="118" height="118" rx="4" fill="none" stroke-width="2.2" stroke-dasharray="11.6 7.78" stroke-dashoffset="5.8"/>' +
+  "</svg>";
+
+let worker = null;
+let ready = false;
+let solving = false;
+let seq = 0;
+let state = null;
+let pickerTile = -1;
+let pickerIsEdit = false;
+let pickerCounts = null;
+let inspectSeq = 0;
+
+const $ = (id) => document.getElementById(id);
+const codeName = (t) => COLNAME[t % COLS] + (Math.floor(t / COLS) + 1);
+const posText = (t) => (Math.floor(t / COLS) + 1) + " ряд, " + ((t % COLS) + 1) + " ст.";
+
+function plural(n, one, few, many) {
+  const d = n % 10, dd = n % 100;
+  if (d === 1 && dd !== 11) return one;
+  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return few;
+  return many;
+}
+
+function fatal(title, detail) {
+  ready = false;
+  solving = false;
+  closePicker();
+  $("clicksPill").textContent = "Ошибка";
+  $("errorBar").hidden = false;
+  $("errorBar").innerHTML = "<b>" + title + ":</b> " + detail;
+}
+
+function parseHash() {
+  const h = decodeURIComponent(location.hash.replace(/^#/, "")).trim();
+  if (!h) return [];
+  const moves = [];
+  for (const part of h.split("-")) {
+    const m = /^([A-Fa-f])([1-5])([01gG])$/.exec(part.trim());
+    if (!m) continue;
+    const tile = (+m[2] - 1) * COLS + COLNAME.indexOf(m[1].toUpperCase());
+    const outcome = OUTKEY.indexOf(m[3]);
+    if (tile >= 0 && outcome >= 0) moves.push({ tile, outcome });
+  }
+  return moves;
+}
+
+function syncHash(history) {
+  const h = history.map((m) => codeName(m.tile) + OUTKEY[m.outcome]).join("-");
+  try { history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); } catch {}
+}
+
+function buildPlot() {
+  const plot = $("plot");
+  for (let t = 0; t < TILES; t++) {
+    const b = document.createElement("button");
+    b.className = "cell";
+    b.id = "c" + t;
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      if (!ready || solving || !state) return;
+      const isOpened = state.tiles[t].obs >= 0;
+      if (!isOpened && state.pop <= 1) return;
+      if (pickerTile === t) {
+        closePicker();
+      } else if (isOpened) {
+        requestEditPicker(t);
+      } else {
+        openPicker(t, false, state.tiles[t].counts, state.pop);
+      }
+    };
+    plot.appendChild(b);
+  }
+}
+
+function renderProgress(found) {
+  const parts = [];
+  for (let i = 0; i < GOLDS; i++) {
+    const on = i < found;
+    const bg = on ? "assets/iconRewardBGGold.png" : "assets/iconClosedRewardCardBG.png";
+    const ico = on ? '<span class="leg-ico leg-gift"></span>' : '<span class="leg-ico leg-q"></span>';
+    parts.push(
+      '<span class="leg-slot">' +
+        '<img class="leg-bg" src="' + bg + '" alt="" draggable="false">' +
+        '<img class="leg-frame" src="assets/iconBorderSmall.svg" alt="" draggable="false">' +
+        ico +
+      "</span>"
+    );
+    if (i < GOLDS - 1) {
+      parts.push('<span class="leg-dash' + (i < found - 1 ? " on" : "") + '"></span>');
+    }
+  }
+  $("progress").innerHTML = parts.join("");
+}
+
+function openSlotHtml(isGold, isNear, extraClass) {
+  const bg = isGold ? "assets/iconRewardBGGold.png" : "assets/iconRewardBGGrey.png";
+  const emblem = isGold ? '<span class="emblem-gift"></span>' : '<span class="emblem-empty"></span>';
+  return (
+    '<div class="open-slot' + (isNear ? " border-gold" : "") + (extraClass ? " " + extraClass : "") + '">' +
+      '<img class="card-bg" src="' + bg + '" alt="" draggable="false">' +
+      SLOT_FRAME_SVG +
+      emblem +
+    "</div>"
+  );
+}
+
+function requestEditPicker(t) {
+  if (!worker || !state) return;
+  inspectSeq += 1;
+  worker.postMessage({ type: "inspect_opened", seq: inspectSeq, tile: t });
+}
+
+function openPicker(t, isEdit, counts, basePop) {
+  if (!state) return;
+  if (!isEdit && (state.pop <= 1 || state.tiles[t].obs >= 0)) return;
+  pickerTile = t;
+  pickerIsEdit = isEdit;
+  pickerCounts = counts;
+  updatePickingHighlight();
+
+  const cell = state.tiles[t];
+  const bestMask = state.bestMask || 0;
+  const isOptimal = ((bestMask & (1 << t)) !== 0) || t === state.best;
+
+  $("pickerTitle").textContent = posText(t);
+  const badge = $("pickerBadge");
+  if (isEdit) {
+    badge.hidden = false;
+    badge.className = "picker-badge";
+    badge.textContent = "Изменить";
+  } else if (cell.sure) {
+    badge.hidden = false;
+    badge.className = "picker-badge gold";
+    badge.textContent = "100% легендарная";
+  } else if (isOptimal) {
+    badge.hidden = false;
+    badge.className = "picker-badge";
+    badge.textContent = "Лучший ход";
+  } else if (cell.tileValue >= 0 && state.value >= 0) {
+    const diff = Math.max(0, cell.tileValue - state.value);
+    badge.hidden = false;
+    badge.className = "picker-badge warn";
+    badge.textContent = "+" + diff.toFixed(2) + " клика";
+  } else {
+    badge.hidden = true;
+  }
+
+  const list = $("pickerList");
+  list.innerHTML = "";
+  OUTCOMES.forEach((oc, i) => {
+    const cnt = counts[oc.o];
+    const isCurrent = isEdit && cell.obs === oc.o;
+    const b = document.createElement("button");
+    b.className = "pick-item"
+      + (oc.gold ? " is-gold-card" : "")
+      + (oc.near ? " has-gold-border" : "")
+      + (isCurrent ? " is-current" : "");
+    b.disabled = cnt === 0;
+    const pct = cnt === 0 || basePop <= 0 ? "—" : Math.round(cnt / basePop * 100) + "%";
+    b.innerHTML =
+      '<div class="mini-slot" aria-hidden="true">' + openSlotHtml(oc.gold, oc.near, "") + "</div>" +
+      '<div class="pick-text">' +
+        '<span class="pick-name">' + oc.title + "</span>" +
+        '<span class="pick-sub">' + oc.sub + "</span>" +
+      "</div>" +
+      '<div class="pick-right">' +
+        '<span class="pick-odds">' + (isCurrent ? "сейчас" : pct) + "</span>" +
+        '<span class="pick-key">' + (i + 1) + "</span>" +
+      "</div>";
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      if (isEdit) {
+        if (isCurrent) {
+          closePicker();
+        } else {
+          editTile(t, oc.o);
+        }
+      } else {
+        apply(t, oc.o);
+      }
+    };
+    list.appendChild(b);
+  });
+
+  if (isEdit) {
+    const clr = document.createElement("button");
+    clr.className = "pick-clear";
+    clr.textContent = "Сбросить ячейку";
+    clr.onclick = (ev) => {
+      ev.stopPropagation();
+      clearTile(t);
+    };
+    list.appendChild(clr);
+  }
+
+  const picker = $("picker");
+  picker.hidden = false;
+  positionPicker(t);
+}
+
+function positionPicker(t) {
+  const picker = $("picker");
+  const cellEl = $("c" + t);
+  if (picker.hidden || !cellEl) return;
+
+  const r = cellEl.getBoundingClientRect();
+  const pw = picker.offsetWidth;
+  const ph = picker.offsetHeight;
+  const pad = 10;
+  const gap = 8;
+
+  let left = r.right + gap;
+  let top = r.top + (r.height - ph) / 2;
+
+  if (left + pw + pad > window.innerWidth) {
+    if (r.left - gap - pw >= pad) {
+      left = r.left - gap - pw;
+    } else {
+      left = Math.max(pad, Math.min(window.innerWidth - pw - pad, r.left + (r.width - pw) / 2));
+      top = (r.bottom + gap + ph + pad <= window.innerHeight)
+        ? r.bottom + gap
+        : Math.max(pad, r.top - gap - ph);
+    }
+  }
+  top = Math.max(pad, Math.min(window.innerHeight - ph - pad, top));
+
+  picker.style.left = Math.round(left) + "px";
+  picker.style.top = Math.round(top) + "px";
+}
+
+function closePicker() {
+  pickerTile = -1;
+  pickerIsEdit = false;
+  pickerCounts = null;
+  $("picker").hidden = true;
+  updatePickingHighlight();
+}
+
+function updatePickingHighlight() {
+  for (let t = 0; t < TILES; t++) {
+    const el = $("c" + t);
+    if (el) el.classList.toggle("picking", t === pickerTile);
+  }
+}
+
+function paint() {
+  if (!state) return;
+  const pop = state.pop;
+  const solved = pop <= 1;
+  const tiles = state.tiles;
+  const best = state.best;
+  const bestMask = state.bestMask || 0;
+
+  let found = 0;
+  for (let t = 0; t < TILES; t++) if (tiles[t].obs >= 2) found++;
+  renderProgress(found);
+
+  if (solved || solving) closePicker();
+
+  let pmin = 1, pmax = 0;
+  if (!solved) {
+    for (let t = 0; t < TILES; t++) {
+      if (tiles[t].obs >= 0) continue;
+      const p = tiles[t].prob;
+      if (p < pmin) pmin = p;
+      if (p > pmax) pmax = p;
+    }
+  }
+  const spread = pmax - pmin;
+  const solMask = solved ? state.solution : 0;
+
+  for (let t = 0; t < TILES; t++) {
+    const el = $("c" + t);
+    const cell = tiles[t];
+    const o = cell.obs;
+    const isNear = o === 1 || o === 3;
+    const sure = !solved && o < 0 && cell.sure;
+    const left = solved && o < 0 && (solMask & (1 << t)) !== 0;
+    const isBest = !solved && !solving && t === best;
+    const isTie = !solved && !solving && t !== best && ((bestMask & (1 << t)) !== 0);
+
+    el.className = "cell"
+      + (isBest ? " stake" : "")
+      + (isTie ? " tie" : "")
+      + (sure ? " sure" : "")
+      + (solved && o < 0 && !left ? " solved-empty" : "")
+      + (t === pickerTile ? " picking" : "");
+
+    el.disabled = solving || (o < 0 && solved);
+
+    if (o >= 2) {
+      el.innerHTML = openSlotHtml(true, isNear, "");
+      el.title = posText(t) + " — легендарная" + (isNear ? ", золотая рамка" : "") + " (нажми, чтобы изменить)";
+    } else if (o >= 0) {
+      el.innerHTML = openSlotHtml(false, isNear, "");
+      el.title = posText(t) + " — не легендарная" + (isNear ? ", золотая рамка" : "") + " (нажми, чтобы изменить)";
+    } else if (left) {
+      el.innerHTML = openSlotHtml(true, true, "is-left");
+      el.title = posText(t) + " — здесь легендарная награда";
+    } else {
+      const p = cell.prob;
+      const heat = !solved && spread > 1e-9 ? ((p - pmin) / spread) : 0;
+      el.style.setProperty("--heat", heat.toFixed(3));
+      const showPct = !solved && (spread > 0.005 || sure);
+      const pctHtml = showPct
+        ? '<span class="cell-pct">' + (sure ? "100%" : Math.round(p * 100) + "%") + "</span>"
+        : "";
+      const tagHtml = isBest ? '<span class="target-tag">сюда</span>' : "";
+
+      el.innerHTML =
+        '<div class="closed-slot' + (showPct ? " has-pct" : "") + '">' +
+          SLOT_FRAME_SVG +
+          '<img class="closed-icon" src="' + closedIconFor(t) + '" alt="" draggable="false">' +
+          pctHtml +
+          tagHtml +
+        "</div>";
+
+      if (solved) {
+        el.title = posText(t) + " — откроется бесплатно";
+      } else {
+        let tip = posText(t) + " · шанс " + (p * 100).toFixed(1) + "%";
+        if (!solving && cell.tileValue >= 0 && state.value >= 0) {
+          const diff = cell.tileValue - state.value;
+          tip += diff <= 0.0005 ? " · лучший ход" : " · +" + diff.toFixed(2) + " клика";
+        }
+        el.title = tip;
+      }
+    }
+  }
+
+  const remGolds = GOLDS - found;
+  const pill = $("clicksPill");
+  if (solving) {
+    pill.className = "clicks-pill is-solving";
+    pill.textContent = "Досчитываю…";
+  } else if (solved) {
+    pill.className = "clicks-pill";
+    pill.innerHTML = remGolds > 0
+      ? "Осталось <b>" + remGolds + "</b>"
+      : "<b>Готово</b>";
+  } else if (state.value >= 0) {
+    const est = state.value + remGolds;
+    pill.className = "clicks-pill";
+    pill.innerHTML = "≈ <b>" + est.toFixed(1) + "</b> " + plural(Math.round(est), "клик", "клика", "кликов");
+  } else {
+    pill.className = "clicks-pill";
+    pill.textContent = "Готово";
+  }
+
+  const vBar = $("victoryBar");
+  if (solved) {
+    const leftCount = [];
+    for (let t = 0; t < TILES; t++) if ((solMask & (1 << t)) && tiles[t].obs < 2) leftCount.push(t);
+    vBar.hidden = false;
+    $("victoryText").innerHTML = leftCount.length
+      ? "<b>Карта решена!</b> Открой подсвеченные <b>" + leftCount.length + "</b> " +
+        plural(leftCount.length, "клетку", "клетки", "клеток") + " — остальные откроются бесплатно."
+      : "<b>Все 4 легендарные награды открыты!</b>";
+  } else {
+    vBar.hidden = true;
+  }
+
+  $("undo").disabled = solving || state.undoLen === 0;
+  $("reset").disabled = solving || state.undoLen === 0;
+}
+
+function send(msg) {
+  if (!worker) return;
+  seq += 1;
+  worker.postMessage({ ...msg, seq });
+}
+
+function apply(tile, outcome) {
+  if (!ready || solving || !state || state.pop <= 1) return;
+  closePicker();
+  send({ type: "apply", tile, outcome });
+}
+
+function editTile(tile, outcome) {
+  if (!ready || solving || !state) return;
+  closePicker();
+  send({ type: "edit", tile, outcome });
+}
+
+function clearTile(tile) {
+  if (!ready || solving || !state) return;
+  closePicker();
+  send({ type: "clear", tile });
+}
+
+function doReset() {
+  if (!ready || solving || !state) return;
+  closePicker();
+  send({ type: "reset" });
+}
+
+$("undo").onclick = () => {
+  if (!ready || solving || !state || state.undoLen === 0) return;
+  closePicker();
+  send({ type: "undo" });
+};
+
+$("reset").onclick = doReset;
+$("nextMapBtn").onclick = doReset;
+
+document.addEventListener("click", (e) => {
+  if (pickerTile < 0) return;
+  if (!$("picker").contains(e.target)) closePicker();
+});
+
+window.addEventListener("resize", () => {
+  if (pickerTile >= 0) positionPicker(pickerTile);
+});
+
+addEventListener("keydown", (e) => {
+  if (!ready || solving || e.metaKey || e.altKey) return;
+
+  if (e.key === "Escape" && pickerTile >= 0) {
+    e.preventDefault();
+    closePicker();
+    return;
+  }
+
+  if (e.code === "KeyZ" || (!e.ctrlKey && e.key === "Backspace")) {
+    e.preventDefault();
+    if (!$("undo").disabled) $("undo").click();
+    return;
+  }
+
+  if (e.ctrlKey) return;
+
+  const digitMap = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
+  const i = e.code in digitMap ? digitMap[e.code] : "1234".indexOf(e.key);
+  if (i >= 0 && state) {
+    if (pickerTile >= 0 && pickerIsEdit) {
+      if (pickerCounts && pickerCounts[i] > 0) {
+        e.preventDefault();
+        if (state.tiles[pickerTile].obs === i) closePicker();
+        else editTile(pickerTile, i);
+      }
+      return;
+    }
+    if (state.pop > 1) {
+      const t = pickerTile >= 0 ? pickerTile : state.best;
+      if (t >= 0 && state.tiles[t].obs < 0 && state.tiles[t].counts[i] > 0) {
+        e.preventDefault();
+        apply(t, i);
+      }
+    }
+    return;
+  }
+
+  if (e.key === "Delete" && pickerTile >= 0 && pickerIsEdit) {
+    e.preventDefault();
+    clearTile(pickerTile);
+    return;
+  }
+
+  if (e.key === "Enter" && state && state.pop <= 1) {
+    e.preventDefault();
+    doReset();
+  }
+});
+
+function boot() {
+  if (location.protocol === "file:") {
+    fatal(
+      "Нужен HTTP-сервер",
+      "Браузер запрещает загружать WASM по <code>file://</code>. Откройте через локальный сервер или GitHub Pages."
+    );
+    return;
+  }
+  worker = new Worker("solver-worker.js");
+  worker.onerror = (e) => fatal("Ошибка фонового потока", e.message || String(e));
+  worker.onmessage = (ev) => {
+    const msg = ev.data;
+    if (!msg) return;
+    if (msg.type === "fatal") {
+      fatal(msg.title, msg.detail);
+      return;
+    }
+    if (msg.type === "status") {
+      $("clicksPill").textContent = msg.text;
+      return;
+    }
+    if (msg.type === "opened_options") {
+      if (msg.seq !== inspectSeq) return;
+      openPicker(msg.tile, true, msg.counts, msg.basePop);
+      return;
+    }
+    if (msg.seq !== seq) return;
+
+    if (msg.type === "solving") {
+      solving = true;
+      state = { ...(state || {}), ...msg, best: -1, bestMask: 0, value: -1, solution: 0 };
+      syncHash(msg.history);
+      paint();
+      return;
+    }
+    if (msg.type === "state") {
+      solving = false;
+      ready = true;
+      state = msg;
+      syncHash(state.history);
+      paint();
+    }
+  };
+  send({ type: "init", moves: parseHash() });
+}
+
+buildPlot();
+renderProgress(0);
+boot();
+</script>
+</body>
+</html>
