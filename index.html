@@ -524,7 +524,7 @@
   .picker {
     position: fixed;
     z-index: 50;
-    width: 268px;
+    width: 284px;
     padding: 8px;
     border-radius: 6px;
     background: rgba(16, 22, 68, 0.96);
@@ -574,7 +574,13 @@
   .picker-list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
+  }
+
+  .picker-sep {
+    height: 1px;
+    margin: 2px 4px;
+    background: rgba(255, 255, 255, 0.12);
   }
 
   .pick-item {
@@ -582,10 +588,11 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 6px 8px;
+    padding: 6px 8px 6px 7px;
     border-radius: 4px;
-    border: 1px solid transparent;
-    background: rgba(38, 43, 118, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: 3px solid rgba(190, 198, 220, 0.45);
+    background: rgba(38, 43, 118, 0.44);
     color: var(--title);
     font: inherit;
     text-align: left;
@@ -594,29 +601,41 @@
   }
 
   .pick-item:hover:not(:disabled) {
-    background: rgba(60, 66, 167, 0.72);
+    background: rgba(60, 66, 167, 0.74);
     border-color: var(--outline-hi);
+    border-left-color: #e4e8f4;
+  }
+
+  .pick-item.has-gold-border {
+    border-color: rgba(255, 149, 26, 0.26);
+    border-left: 3px solid var(--gold-border);
+    background: linear-gradient(90deg, rgba(135, 80, 18, 0.34), rgba(38, 43, 118, 0.46));
   }
 
   .pick-item.has-gold-border:hover:not(:disabled) {
     border-color: rgba(255, 149, 26, 0.85);
+    border-left-color: var(--gold-bright);
+    background: linear-gradient(90deg, rgba(168, 98, 22, 0.52), rgba(60, 66, 167, 0.72));
   }
 
-  .pick-item.is-gold-card {
-    background: linear-gradient(90deg, rgba(119, 73, 20, 0.46), rgba(38, 43, 118, 0.48));
+  .pick-item.is-gold-card.has-gold-border {
+    border-color: rgba(255, 168, 52, 0.42);
+    border-left: 3px solid var(--gold-bright);
+    background: linear-gradient(90deg, rgba(178, 104, 22, 0.54), rgba(84, 52, 22, 0.48));
   }
 
-  .pick-item.is-gold-card:hover:not(:disabled) {
-    background: linear-gradient(90deg, rgba(155, 94, 24, 0.64), rgba(60, 66, 167, 0.72));
-    border-color: rgba(255, 221, 102, 0.8);
+  .pick-item.is-gold-card.has-gold-border:hover:not(:disabled) {
+    border-color: var(--gold-bright);
+    border-left-color: var(--gold-bright);
+    background: linear-gradient(90deg, rgba(210, 126, 28, 0.7), rgba(112, 68, 24, 0.65));
   }
 
   .pick-item.is-current {
-    border-color: rgba(56, 232, 255, 0.75);
-    box-shadow: inset 0 0 0 1px rgba(56, 232, 255, 0.35);
+    border-color: rgba(56, 232, 255, 0.82);
+    box-shadow: inset 0 0 0 1px rgba(56, 232, 255, 0.38);
   }
 
-  .pick-item:disabled { opacity: 0.26; cursor: default; }
+  .pick-item:disabled { opacity: 0.25; cursor: default; }
   .pick-item:focus-visible { outline: 2px solid var(--target); outline-offset: 1px; }
 
   .pick-clear {
@@ -639,13 +658,31 @@
   }
 
   .mini-slot {
-    width: 34px;
-    height: 34px;
+    position: relative;
+    width: 40px;
+    height: 40px;
     flex: none;
   }
-  .mini-slot .slot-frame rect { stroke-width: 4.5; }
-  .mini-slot .emblem-empty { width: 12px; height: 12px; }
-  .mini-slot .emblem-gift { width: 52%; height: 52%; }
+  .mini-slot .slot-frame rect { stroke-width: 5.5; }
+  .mini-slot .open-slot:not(.border-gold) .frame-base { stroke: #363a48; }
+  .mini-slot .open-slot:not(.border-gold) .frame-dash { stroke: #dce0ec; }
+  .mini-slot .open-slot.border-gold { box-shadow: 0 0 10px rgba(255, 149, 26, 0.55); }
+  .mini-slot .emblem-empty { width: 14px; height: 14px; }
+  .mini-slot .emblem-gift { width: 50%; height: 50%; }
+
+  .near-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    z-index: 5;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    border: 2px solid #2b1806;
+    box-shadow: 0 0 8px var(--gold-border);
+    pointer-events: none;
+  }
 
   .pick-text {
     flex: 1;
@@ -691,7 +728,7 @@
     text-align: center;
     padding: 1px 4px;
     border-radius: 3px;
-    background: rgba(0, 0, 0, 0.38);
+    background: rgba(0, 0, 0, 0.4);
     border: 1px solid var(--outline);
     color: var(--text-soft);
   }
@@ -797,10 +834,10 @@ function closedIconFor(t) {
 }
 
 const OUTCOMES = [
-  { o: 0, title: "Не легендарная", sub: "Обычная рамка", gold: false, near: false },
-  { o: 1, title: "Не легендарная", sub: "Золотая рамка", gold: false, near: true  },
-  { o: 2, title: "Легендарная",    sub: "Обычная рамка", gold: true,  near: false },
-  { o: 3, title: "Легендарная",    sub: "Золотая рамка", gold: true,  near: true  },
+  { o: 0, title: "Не легендарная", sub: "Обычная рамка",              gold: false, near: false },
+  { o: 1, title: "Не легендарная", sub: "Золотая рамка · рядом лега", gold: false, near: true  },
+  { o: 2, title: "Легендарная",    sub: "Обычная рамка",              gold: true,  near: false },
+  { o: 3, title: "Легендарная",    sub: "Золотая рамка · рядом ещё",  gold: true,  near: true  },
 ];
 
 const SLOT_FRAME_SVG =
@@ -977,6 +1014,11 @@ function openPicker(t, isEdit, counts, basePop) {
   const list = $("pickerList");
   list.innerHTML = "";
   OUTCOMES.forEach((oc, i) => {
+    if (i === 2) {
+      const sep = document.createElement("div");
+      sep.className = "picker-sep";
+      list.appendChild(sep);
+    }
     const cnt = counts[oc.o];
     const isCurrent = isEdit && cell.obs === oc.o;
     const b = document.createElement("button");
@@ -987,7 +1029,10 @@ function openPicker(t, isEdit, counts, basePop) {
     b.disabled = cnt === 0;
     const pct = cnt === 0 || basePop <= 0 ? "—" : Math.round(cnt / basePop * 100) + "%";
     b.innerHTML =
-      '<div class="mini-slot" aria-hidden="true">' + openSlotHtml(oc.gold, oc.near, "") + "</div>" +
+      '<div class="mini-slot" aria-hidden="true">' +
+        openSlotHtml(oc.gold, oc.near, "") +
+        (oc.gold && oc.near ? '<span class="near-dot"></span>' : "") +
+      "</div>" +
       '<div class="pick-text">' +
         '<span class="pick-name">' + oc.title + "</span>" +
         '<span class="pick-sub">' + oc.sub + "</span>" +
