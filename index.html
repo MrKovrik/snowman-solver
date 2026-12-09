@@ -787,6 +787,7 @@
 const ROWS = 5, COLS = 6, GOLDS = 4, TILES = ROWS * COLS;
 const COLNAME = ["A", "B", "C", "D", "E", "F"];
 const OUTKEY = ["0", "1", "g", "G"];
+const STORAGE_KEY = "snowman-solver:v1";
 const SLOT_ICONS = ["assets/tree.png", "assets/star.png", "assets/toy.png"];
 
 function closedIconFor(t) {
@@ -838,11 +839,11 @@ function fatal(title, detail) {
   $("errorBar").innerHTML = "<b>" + title + ":</b> " + detail;
 }
 
-function parseHash() {
-  const h = decodeURIComponent(location.hash.replace(/^#/, "")).trim();
-  if (!h) return [];
+function decodeMoves(raw) {
+  const s = (raw || "").trim();
+  if (!s) return [];
   const moves = [];
-  for (const part of h.split("-")) {
+  for (const part of s.split("-")) {
     const m = /^([A-Fa-f])([1-5])([01gG])$/.exec(part.trim());
     if (!m) continue;
     const tile = (+m[2] - 1) * COLS + COLNAME.indexOf(m[1].toUpperCase());
@@ -852,9 +853,29 @@ function parseHash() {
   return moves;
 }
 
-function syncHash(history) {
-  const h = history.map((m) => codeName(m.tile) + OUTKEY[m.outcome]).join("-");
-  try { history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); } catch {}
+function encodeMoves(moves) {
+  return moves.map((m) => codeName(m.tile) + OUTKEY[m.outcome]).join("-");
+}
+
+function loadInitialMoves() {
+  let hashStr = "";
+  try { hashStr = decodeURIComponent(location.hash.replace(/^#/, "")); } catch {}
+  const fromHash = decodeMoves(hashStr);
+  if (fromHash.length > 0) return fromHash;
+  try {
+    return decodeMoves(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return [];
+  }
+}
+
+function persistMoves(moves) {
+  const h = encodeMoves(moves);
+  try {
+    if (h) localStorage.setItem(STORAGE_KEY, h);
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch {}
+  try { window.history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); } catch {}
 }
 
 function buildPlot() {
@@ -1301,7 +1322,7 @@ function boot() {
     if (msg.type === "solving") {
       solving = true;
       state = { ...(state || {}), ...msg, best: -1, bestMask: 0, value: -1, solution: 0 };
-      syncHash(msg.history);
+      persistMoves(msg.history);
       paint();
       return;
     }
@@ -1309,11 +1330,11 @@ function boot() {
       solving = false;
       ready = true;
       state = msg;
-      syncHash(state.history);
+      persistMoves(state.history);
       paint();
     }
   };
-  send({ type: "init", moves: parseHash() });
+  send({ type: "init", moves: loadInitialMoves() });
 }
 
 buildPlot();
