@@ -851,6 +851,7 @@ let ready = false;
 let solving = false;
 let seq = 0;
 let state = null;
+let lastCleanHistory = [];
 let pickerTile = -1;
 let pickerIsEdit = false;
 let pickerCounts = null;
@@ -1002,7 +1003,7 @@ function openPicker(t, isEdit, counts, basePop) {
     badge.hidden = false;
     badge.className = "picker-badge";
     badge.textContent = "Лучший ход";
-  } else if (cell.tileValue >= 0 && state.value >= 0) {
+  } else if (state.exact !== false && cell.tileValue >= 0 && state.value >= 0) {
     const diff = Math.max(0, cell.tileValue - state.value);
     badge.hidden = false;
     badge.className = "picker-badge warn";
@@ -1193,7 +1194,7 @@ function paint() {
         el.title = posText(t) + " — откроется бесплатно";
       } else {
         let tip = posText(t) + " · шанс " + (p * 100).toFixed(1) + "%";
-        if (!solving && cell.tileValue >= 0 && state.value >= 0) {
+        if (!solving && state.exact !== false && cell.tileValue >= 0 && state.value >= 0) {
           const diff = cell.tileValue - state.value;
           tip += diff <= 0.0005 ? " · лучший ход" : " · +" + diff.toFixed(2) + " клика";
         }
@@ -1212,6 +1213,9 @@ function paint() {
     pill.innerHTML = remGolds > 0
       ? "Осталось <b>" + remGolds + "</b>"
       : "<b>Готово</b>";
+  } else if (state.exact === false) {
+    pill.className = "clicks-pill";
+    pill.textContent = "Быстрый расчёт";
   } else if (state.value >= 0) {
     const est = state.value + remGolds;
     pill.className = "clicks-pill";
@@ -1234,8 +1238,10 @@ function paint() {
     vBar.hidden = true;
   }
 
-  $("undo").disabled = solving || state.undoLen === 0;
-  $("reset").disabled = solving || state.undoLen === 0;
+  const canUndo = state.undoLen > 0 || (solving && lastCleanHistory.length > 0);
+  const canReset = state.undoLen > 0 || (state.history && state.history.length > 0) || solving;
+  $("undo").disabled = !canUndo;
+  $("reset").disabled = !canReset;
 }
 
 function send(msg) {
@@ -1263,14 +1269,29 @@ function clearTile(tile) {
 }
 
 function doReset() {
-  if (!ready || solving || !state) return;
+  if (!state && !solving) return;
   closePicker();
+  if (solving || !ready) {
+    persistMoves([]);
+    startWorker([]);
+    return;
+  }
   send({ type: "reset" });
 }
 
 $("undo").onclick = () => {
-  if (!ready || solving || !state || state.undoLen === 0) return;
+  if (!state && !solving) return;
   closePicker();
+  if (solving || !ready) {
+    const curLen = state && state.history ? state.history.length : 0;
+    const prev = lastCleanHistory.length < curLen
+      ? lastCleanHistory.slice()
+      : (state && state.history ? state.history.slice(0, -1) : []);
+    persistMoves(prev);
+    startWorker(prev);
+    return;
+  }
+  if (state.undoLen === 0) return;
   send({ type: "undo" });
 };
 
@@ -1287,7 +1308,7 @@ window.addEventListener("resize", () => {
 });
 
 addEventListener("keydown", (e) => {
-  if (!ready || solving || e.metaKey || e.altKey) return;
+  if (e.metaKey || e.altKey) return;
 
   if (e.key === "Escape" && pickerTile >= 0) {
     e.preventDefault();
@@ -1301,7 +1322,7 @@ addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.ctrlKey) return;
+  if (!ready || solving || e.ctrlKey) return;
 
   const digitMap = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
   const i = e.code in digitMap ? digitMap[e.code] : "1234".indexOf(e.key);
@@ -1336,14 +1357,16 @@ addEventListener("keydown", (e) => {
   }
 });
 
-function boot() {
-  if (location.protocol === "file:") {
-    fatal(
-      "Нужен HTTP-сервер",
-      "Браузер запрещает загружать WASM по <code>file://</code>. Откройте через локальный сервер или GitHub Pages."
-    );
-    return;
+function startWorker(initialMoves) {
+  if (worker) {
+    worker.terminate();
+    worker = null;
   }
+  ready = false;
+  solving = false;
+  closePicker();
+  $("clicksPill").className = "clicks-pill";
+  $("clicksPill").textContent = "Загрузка…";
   worker = new Worker("solver-worker.js");
   worker.onerror = (e) => fatal("Ошибка фонового потока", e.message || String(e));
   worker.onmessage = (ev) => {
@@ -1366,8 +1389,7 @@ function boot() {
 
     if (msg.type === "solving") {
       solving = true;
-      state = { ...(state || {}), ...msg, best: -1, bestMask: 0, value: -1, solution: 0 };
-      persistMoves(msg.history);
+      state = { ...(state || {}), ...msg, best: -1, bestMask: 0, value: -1, solution: 0, exact: true };
       paint();
       return;
     }
@@ -1375,11 +1397,23 @@ function boot() {
       solving = false;
       ready = true;
       state = msg;
+      lastCleanHistory = state.history ? state.history.slice() : [];
       persistMoves(state.history);
       paint();
     }
   };
-  send({ type: "init", moves: loadInitialMoves() });
+  send({ type: "init", moves: initialMoves });
+}
+
+function boot() {
+  if (location.protocol === "file:") {
+    fatal(
+      "Нужен HTTP-сервер",
+      "Браузер запрещает загружать WASM по <code>file://</code>. Откройте через локальный сервер или GitHub Pages."
+    );
+    return;
+  }
+  startWorker(loadInitialMoves());
 }
 
 buildPlot();

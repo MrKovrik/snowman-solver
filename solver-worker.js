@@ -83,6 +83,7 @@ function emitState(seq) {
   const bestMask = solved ? 0 : exp.gs_best_mask();
   const value = solved ? 0 : exp.gs_value();
   const fromTable = solved ? true : exp.gs_from_table() === 1;
+  const exact = solved ? true : (typeof exp.gs_is_exact === "function" ? exp.gs_is_exact() === 1 : true);
   const solution = solved ? exp.gs_solution() : 0;
 
   postMessage({
@@ -94,6 +95,7 @@ function emitState(seq) {
     bestMask,
     value,
     fromTable,
+    exact,
     valuesLoaded,
     solution,
     history: history.slice(),
